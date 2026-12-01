@@ -18,7 +18,7 @@ from beem.discussions import Discussions_by_created
 # =========================================================================
 # GITHUB ACTIONS RUNTIME DELAY BUFFER
 # =========================================================================
-random_delay_seconds = random.randint(60, 600)
+random_delay_seconds = random.randint(10, 30)
 print(f"[DELAY] Sleeping {random_delay_seconds / 60:.1f} minutes before running...")
 time.sleep(random_delay_seconds)
 
@@ -27,11 +27,12 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 MY_ACCOUNT = "blog.god"
 TARGET_COMMUNITIES = [
-    "hive-185836"
+    "hive-185836",
+    "hive-166405"
 ]
 CUSTOM_TAGS = ["crypto", "steemexclusive", "club100", "marketupdate"]
 CRYPTO_KEYWORDS = ["crypto", "hodl", "usdt", "cryptocurrency", "bitcoin", "btc", "blockchain", "solana", "ethereum"]
-MIN_RC_THRESHOLD = 85.0
+MIN_RC_THRESHOLD = 70.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 HOMMAGE_URL = "https://chromewebstore.google.com/detail/empty-title/gepddagaajclednflogimfmpoejjkcnj"
 
