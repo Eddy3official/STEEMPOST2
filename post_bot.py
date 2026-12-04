@@ -26,7 +26,7 @@ FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBy
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 # Newcomer, post age & STEEM balance filters
-MAX_POST_AGE_MINUTES = 3
+MAX_POST_AGE_MINUTES = 10
 MAX_ACCOUNT_AGE_DAYS = 30
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 150
