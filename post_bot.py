@@ -1,4 +1,5 @@
 import datetime
+import json
 import os
 import random
 import re
@@ -8,6 +9,7 @@ from beem import Steem
 from beem.account import Account
 from beem.comment import Comment
 from beem.discussions import Discussions_by_created
+from beembase.operations import Comment as CommentOp
 
 # =========================================================================
 # GITHUB ACTIONS RUNTIME DELAY BUFFER
@@ -26,7 +28,7 @@ FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBy
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 # Newcomer, post age & STEEM balance filters
-MAX_POST_AGE_MINUTES = 20
+MAX_POST_AGE_MINUTES = 30
 MAX_ACCOUNT_AGE_DAYS = 63
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 150
@@ -40,7 +42,6 @@ STEEM_NODES = [
     "https://api.campingclub.me",
     "https://api2.justyy.com",
     "https://api3.justyy.com",
-    "https://steem-proxy.gikunju.workers.dev",
 ]
 
 # =========================================================================
@@ -163,8 +164,21 @@ def build_valid_permlink(target_author, now_utc):
     return permlink[:MAX_PERMLINK_LEN]
 
 
-def make_client_for_node(node_url, posting_key):
-    return Steem(node=[node_url], keys=[posting_key])
+def broadcast_comment_op(stm, target, permlink, comment_body):
+    meta = json.dumps({
+        "app": "blog.god/1.0",
+        "tags": ["steem", "newcomer"],
+    })
+    op = CommentOp({
+        "parent_author": target["author"],
+        "parent_permlink": target["permlink"],
+        "author": MY_ACCOUNT,
+        "permlink": permlink,
+        "title": "",
+        "body": comment_body,
+        "json_metadata": meta,
+    })
+    stm.broadcast([op])
 
 
 def try_reply_on_post(target, comment_body, posting_key):
@@ -173,23 +187,20 @@ def try_reply_on_post(target, comment_body, posting_key):
 
     for node_url in ordered_nodes:
         try:
-            stm = make_client_for_node(node_url, posting_key)
+            stm = Steem(
+                node=[node_url],
+                keys=[posting_key],
+                num_retries=1,
+                num_retries_call=1,
+                timeout=15,
+            )
             now_utc = datetime.datetime.now(datetime.timezone.utc)
             permlink = build_valid_permlink(target["author"], now_utc)
-            parent_comment = Comment(
-                f"@{target['author']}/{target['permlink']}",
-                blockchain_instance=stm,
-            )
             print(
-                f"[COMMENT] Replying via {node_url} (permlink={permlink}) "
+                f"[COMMENT] Broadcasting via {node_url} (permlink={permlink}, len={len(permlink)}) "
                 f"on @{target['author']}/{target['permlink']}..."
             )
-            parent_comment.reply(
-                body=comment_body,
-                title="",
-                author=MY_ACCOUNT,
-                permlink=permlink,
-            )
+            broadcast_comment_op(stm, target, permlink, comment_body)
             return stm, permlink
         except Exception as err:
             print(f"[COMMENT] Node {node_url} failed: {err}")
@@ -327,7 +338,13 @@ if not MY_PRIVATE_POSTING_KEY:
 
 try:
     print(f"[STEEM] Connecting to {len(STEEM_NODES)} RPC nodes for @{MY_ACCOUNT}...")
-    stm = Steem(node=STEEM_NODES, keys=[MY_PRIVATE_POSTING_KEY])
+    stm = Steem(
+        node=STEEM_NODES,
+        keys=[MY_PRIVATE_POSTING_KEY],
+        num_retries=1,
+        num_retries_call=1,
+        timeout=15,
+    )
     print(f"[STEEM] Active node: {stm.rpc.url}")
 
     account_info = Account(MY_ACCOUNT, blockchain_instance=stm)
