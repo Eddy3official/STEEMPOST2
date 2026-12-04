@@ -27,7 +27,7 @@ REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 # Newcomer, post age & STEEM balance filters
 MAX_POST_AGE_MINUTES = 10
-MAX_ACCOUNT_AGE_DAYS = 30
+MAX_ACCOUNT_AGE_DAYS = 63
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 150
 ZERO_BAL_MIN_REWARD = 27.2
