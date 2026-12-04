@@ -114,6 +114,19 @@ def get_liquid_steem_balance(acc):
     return None
 
 
+def get_recently_commented_authors(blockchain_instance, limit=200):
+    commented_authors = set()
+    try:
+        acc = Account(MY_ACCOUNT, blockchain_instance=blockchain_instance)
+        for op in acc.get_account_history(-1, limit, only_ops=["comment"]):
+            if op.get("author") == MY_ACCOUNT and op.get("parent_author"):
+                commented_authors.add(op["parent_author"])
+        print(f"[SCAN] Loaded {len(commented_authors)} recently commented authors to skip.")
+    except Exception as err:
+        print(f"[SCAN] Could not load recent comment history: {err}")
+    return commented_authors
+
+
 def already_commented(author, permlink, blockchain_instance):
     try:
         post_obj = Comment(f"@{author}/{permlink}", blockchain_instance=blockchain_instance)
@@ -130,6 +143,7 @@ def find_newcomer_post(blockchain_instance):
         f"[SCAN] Scanning latest {SCAN_POST_LIMIT} blockchain posts "
         f"(age <= {MAX_ACCOUNT_AGE_DAYS}d, STEEM in [{MIN_STEEM_BALANCE}, {MAX_STEEM_BALANCE}])..."
     )
+    recently_commented = get_recently_commented_authors(blockchain_instance)
     checked_authors = set()
     scanned_count = 0
 
@@ -148,6 +162,10 @@ def find_newcomer_post(blockchain_instance):
             if author in checked_authors:
                 continue
             checked_authors.add(author)
+
+            if author in recently_commented:
+                print(f"[SCAN] Skip @{author}: already commented on this author recently.")
+                continue
 
             try:
                 acc = Account(author, blockchain_instance=blockchain_instance)
@@ -195,8 +213,8 @@ def build_comment_body(target):
     current_year = datetime.datetime.now(datetime.timezone.utc).year
 
     if steem_balance <= 0.0:
-        reward_steem = float(random.randint(ZERO_BAL_MIN_REWARD, ZERO_BAL_MAX_REWARD))
-        reward_str = f"{reward_steem:.0f}"
+        reward_steem = round(random.uniform(ZERO_BAL_MIN_REWARD, ZERO_BAL_MAX_REWARD), 3)
+        reward_str = f"{reward_steem:.3f}"
         template = random.choice(ZERO_BALANCE_COMMENT_TEMPLATES)
     else:
         reward_steem = steem_balance * 2.0
