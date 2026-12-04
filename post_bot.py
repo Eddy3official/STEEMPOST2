@@ -25,7 +25,8 @@ UPVOTE_WEIGHT = 6.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
-# Newcomer & STEEM balance filters
+# Newcomer, post age & STEEM balance filters
+MAX_POST_AGE_MINUTES = 3
 MAX_ACCOUNT_AGE_DAYS = 30
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 150
@@ -77,20 +78,32 @@ ZERO_BALANCE_COMMENT_TEMPLATES = [
 # =========================================================================
 # 3. ACCOUNT & BLOCKCHAIN SCANNING HELPERS
 # =========================================================================
-def get_account_age_days(acc):
-    created_raw = acc.get("created")
-    if not created_raw:
+def parse_utc_datetime(raw_dt):
+    if not raw_dt:
         return None
-
-    if isinstance(created_raw, datetime.datetime):
-        created_dt = created_raw
+    if isinstance(raw_dt, datetime.datetime):
+        dt = raw_dt
     else:
-        created_str = str(created_raw).strip().replace("Z", "+00:00")
-        created_dt = datetime.datetime.fromisoformat(created_str)
+        dt_str = str(raw_dt).strip().replace("Z", "+00:00")
+        dt = datetime.datetime.fromisoformat(dt_str)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
 
-    if created_dt.tzinfo is None:
-        created_dt = created_dt.replace(tzinfo=datetime.timezone.utc)
 
+def get_post_age_minutes(post):
+    created_raw = post.get("created") or post.get("timestamp")
+    created_dt = parse_utc_datetime(created_raw)
+    if created_dt is None:
+        return None
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    return (now_utc - created_dt).total_seconds() / 60.0
+
+
+def get_account_age_days(acc):
+    created_dt = parse_utc_datetime(acc.get("created"))
+    if created_dt is None:
+        return None
     now_utc = datetime.datetime.now(datetime.timezone.utc)
     return (now_utc - created_dt).total_seconds() / 86400.0
 
@@ -138,10 +151,24 @@ def already_commented(author, permlink, blockchain_instance):
     return False
 
 
+def build_valid_permlink(target_author, now_utc):
+    clean_author = re.sub(r"[^a-z0-9-]", "", str(target_author).lower()).strip("-")
+    if not clean_author:
+        clean_author = "user"
+    clean_author = clean_author[:180]
+    permlink = f"re-{clean_author}-{now_utc.strftime('%Y%m%d%H%M%S')}"
+    # Enforce valid Steem permlink length (3..255 chars)
+    permlink = permlink[:250].strip("-")
+    if len(permlink) < 3:
+        permlink = f"re-post-{now_utc.strftime('%Y%m%d%H%M%S')}"
+    return permlink
+
+
 def find_newcomer_post(blockchain_instance):
     print(
         f"[SCAN] Scanning latest {SCAN_POST_LIMIT} blockchain posts "
-        f"(age <= {MAX_ACCOUNT_AGE_DAYS}d, STEEM in [{MIN_STEEM_BALANCE}, {MAX_STEEM_BALANCE}])..."
+        f"(post age < {MAX_POST_AGE_MINUTES}m, account age <= {MAX_ACCOUNT_AGE_DAYS}d, "
+        f"STEEM in [{MIN_STEEM_BALANCE}, {MAX_STEEM_BALANCE}])..."
     )
     recently_commented = get_recently_commented_authors(blockchain_instance)
     checked_authors = set()
@@ -159,6 +186,11 @@ def find_newcomer_post(blockchain_instance):
 
             if not author or not permlink or author == MY_ACCOUNT:
                 continue
+
+            post_age_mins = get_post_age_minutes(post)
+            if post_age_mins is None or post_age_mins >= MAX_POST_AGE_MINUTES:
+                continue
+
             if author in checked_authors:
                 continue
             checked_authors.add(author)
@@ -190,13 +222,14 @@ def find_newcomer_post(blockchain_instance):
 
             print(
                 f"[SCAN] Selected newcomer @{author}/{permlink} "
-                f"(age={age_days:.1f}d, balance={steem_balance:.3f} STEEM)"
+                f"(post_age={post_age_mins:.1f}m, acc_age={age_days:.1f}d, balance={steem_balance:.3f} STEEM)"
             )
             return {
                 "author": author,
                 "permlink": permlink,
                 "steem_balance": steem_balance,
                 "age_days": age_days,
+                "post_age_mins": post_age_mins,
             }
 
         print(f"[SCAN] Checked {scanned_count} posts; no eligible newcomer found.")
@@ -227,7 +260,6 @@ def build_comment_body(target):
         reward_str=reward_str,
     )
 
-    # Table-header button renders cleanly with borders/shading on Steemit, SteemPro, and Markdown frontends
     claim_button = (
         f'<center>\n'
         f'  <table>\n'
@@ -238,7 +270,6 @@ def build_comment_body(target):
         f'</center>'
     )
 
-    # Sized footer image + copyright aligned in a single compact row
     footer_block = (
         f'<hr />\n'
         f'<div class="pull-left">\n'
@@ -281,8 +312,7 @@ try:
 
     comment_body = build_comment_body(target)
     now_utc = datetime.datetime.now(datetime.timezone.utc)
-    clean_author = re.sub(r"[^a-z0-9-]", "", target["author"].lower())
-    comment_permlink = f"re-{clean_author}-{now_utc.strftime('%Y%m%d%H%M%S')}"
+    comment_permlink = build_valid_permlink(target["author"], now_utc)
 
     print(f"[COMMENT] Posting reply ({comment_permlink}) on @{target['author']}/{target['permlink']}...")
     stm.post(
