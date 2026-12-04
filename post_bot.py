@@ -1,5 +1,4 @@
 import datetime
-import json
 import os
 import random
 import re
@@ -9,7 +8,6 @@ from beem import Steem
 from beem.account import Account
 from beem.comment import Comment
 from beem.discussions import Discussions_by_created
-from beembase.operations import Comment as CommentOp
 
 # =========================================================================
 # GITHUB ACTIONS RUNTIME DELAY BUFFER
@@ -28,14 +26,13 @@ FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBy
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 # Newcomer, post age & STEEM balance filters
-MAX_POST_AGE_MINUTES = 30
+MAX_POST_AGE_MINUTES = 60
 MAX_ACCOUNT_AGE_DAYS = 63
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 150
 ZERO_BAL_MIN_REWARD = 27.2
 ZERO_BAL_MAX_REWARD = 62.4
 SCAN_POST_LIMIT = 100
-MAX_PERMLINK_LEN = 64
 
 STEEM_NODES = [
     "https://api.moecki.online",
@@ -153,32 +150,17 @@ def already_commented(author, permlink, blockchain_instance):
     return False
 
 
-def build_valid_permlink(target_author, now_utc):
-    clean_author = re.sub(r"[^a-z0-9]+", "-", str(target_author).lower()).strip("-") or "user"
-    stamp = now_utc.strftime("%Y%m%d%H%M%S")
-    rand_tag = f"{random.randint(1000, 9999)}"
-    tail = f"-{stamp}-{rand_tag}"
-    max_author_len = max(3, MAX_PERMLINK_LEN - len("re-") - len(tail))
-    clean_author = clean_author[:max_author_len].strip("-") or "user"
-    permlink = re.sub(r"-{2,}", "-", f"re-{clean_author}{tail}").strip("-")
-    return permlink[:MAX_PERMLINK_LEN]
-
-
-def broadcast_comment_op(stm, target, permlink, comment_body):
-    meta = json.dumps({
-        "app": "blog.god/1.0",
-        "tags": ["steem", "newcomer"],
-    })
-    op = CommentOp({
-        "parent_author": target["author"],
-        "parent_permlink": target["permlink"],
-        "author": MY_ACCOUNT,
-        "permlink": permlink,
-        "title": "",
-        "body": comment_body,
-        "json_metadata": meta,
-    })
-    stm.broadcast([op])
+def verify_reply_exists(parent_author, parent_permlink, stm):
+    time.sleep(3)
+    try:
+        parent_obj = Comment(f"@{parent_author}/{parent_permlink}", blockchain_instance=stm)
+        parent_obj.refresh()
+        for reply in parent_obj.get_replies():
+            if reply.get("author") == MY_ACCOUNT:
+                return reply.get("permlink") or "verified"
+    except Exception as err:
+        print(f"[VERIFY] Could not verify reply on @{parent_author}/{parent_permlink}: {err}")
+    return None
 
 
 def try_reply_on_post(target, comment_body, posting_key):
@@ -194,14 +176,23 @@ def try_reply_on_post(target, comment_body, posting_key):
                 num_retries_call=1,
                 timeout=15,
             )
-            now_utc = datetime.datetime.now(datetime.timezone.utc)
-            permlink = build_valid_permlink(target["author"], now_utc)
+            parent_comment = Comment(
+                f"@{target['author']}/{target['permlink']}",
+                blockchain_instance=stm,
+            )
             print(
-                f"[COMMENT] Broadcasting via {node_url} (permlink={permlink}, len={len(permlink)}) "
+                f"[COMMENT] Posting reply via {node_url} "
                 f"on @{target['author']}/{target['permlink']}..."
             )
-            broadcast_comment_op(stm, target, permlink, comment_body)
-            return stm, permlink
+            parent_comment.reply(
+                body=comment_body,
+                title="",
+                author=MY_ACCOUNT,
+            )
+            verified_permlink = verify_reply_exists(target["author"], target["permlink"], stm)
+            if verified_permlink:
+                return stm, verified_permlink
+            print(f"[WARN] Reply on {node_url} did not appear on @{target['author']}/{target['permlink']}; trying next node...")
         except Exception as err:
             print(f"[COMMENT] Node {node_url} failed: {err}")
 
@@ -366,10 +357,10 @@ try:
         comment_body = build_comment_body(target)
         active_stm, used_permlink = try_reply_on_post(target, comment_body, MY_PRIVATE_POSTING_KEY)
         if not used_permlink:
-            print(f"[WARN] Could not comment on @{target['author']}/{target['permlink']}; trying next candidate...")
+            print(f"[WARN] Could not verify comment on @{target['author']}/{target['permlink']}; trying next candidate...")
             continue
 
-        print(f"[COMMENT] Successfully commented ({used_permlink}) on @{target['author']}/{target['permlink']}!")
+        print(f"[COMMENT] Verified comment ({used_permlink}) on @{target['author']}/{target['permlink']}!")
         posted = True
 
         try:
@@ -385,7 +376,7 @@ try:
         break
 
     if not posted:
-        print("[HALT] Could not post on any candidate in this run. Exiting cleanly.")
+        print("[HALT] Could not post/verify on any candidate in this run. Exiting cleanly.")
         exit(0)
 
 except Exception as e:
