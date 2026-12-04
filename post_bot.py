@@ -33,7 +33,7 @@ MAX_STEEM_BALANCE = 150
 ZERO_BAL_MIN_REWARD = 27.2
 ZERO_BAL_MAX_REWARD = 62.4
 SCAN_POST_LIMIT = 100
-MAX_PERMLINK_LEN = 80  # Well below STEEM_MAX_PERMLINK_LENGTH (256)
+MAX_PERMLINK_LEN = 64
 
 STEEM_NODES = [
     "https://api.moecki.online",
@@ -152,53 +152,52 @@ def already_commented(author, permlink, blockchain_instance):
     return False
 
 
-def build_valid_permlink(target_author, now_utc, suffix_override=None):
+def build_valid_permlink(target_author, now_utc):
     clean_author = re.sub(r"[^a-z0-9]+", "-", str(target_author).lower()).strip("-") or "user"
     stamp = now_utc.strftime("%Y%m%d%H%M%S")
-    rand_tag = suffix_override or f"{random.randint(1000, 9999)}"
+    rand_tag = f"{random.randint(1000, 9999)}"
     tail = f"-{stamp}-{rand_tag}"
-    max_author_len = max(4, MAX_PERMLINK_LEN - len("re-") - len(tail))
+    max_author_len = max(3, MAX_PERMLINK_LEN - len("re-") - len(tail))
     clean_author = clean_author[:max_author_len].strip("-") or "user"
-    permlink = f"re-{clean_author}{tail}"
-    permlink = re.sub(r"-{2,}", "-", permlink).strip("-")
-    if len(permlink) < 4 or len(permlink) > MAX_PERMLINK_LEN:
-        permlink = f"re-{stamp}-{rand_tag}"[:MAX_PERMLINK_LEN]
-    return permlink
+    permlink = re.sub(r"-{2,}", "-", f"re-{clean_author}{tail}").strip("-")
+    return permlink[:MAX_PERMLINK_LEN]
 
 
-def post_reply_safely(stm, target, comment_body):
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
-    candidate_permlinks = [
-        build_valid_permlink(target["author"], now_utc),
-        build_valid_permlink("u", now_utc, suffix_override=f"{random.randint(100000, 999999)}"),
-    ]
+def make_client_for_node(node_url, posting_key):
+    return Steem(node=[node_url], keys=[posting_key])
 
-    last_err = None
-    for idx, permlink in enumerate(candidate_permlinks, start=1):
+
+def try_reply_on_post(target, comment_body, posting_key):
+    ordered_nodes = list(STEEM_NODES)
+    random.shuffle(ordered_nodes)
+
+    for node_url in ordered_nodes:
         try:
-            print(f"[COMMENT] Attempt {idx}: posting reply ({permlink}, len={len(permlink)}) on @{target['author']}/{target['permlink']}...")
-            stm.post(
-                title="",
+            stm = make_client_for_node(node_url, posting_key)
+            now_utc = datetime.datetime.now(datetime.timezone.utc)
+            permlink = build_valid_permlink(target["author"], now_utc)
+            parent_comment = Comment(
+                f"@{target['author']}/{target['permlink']}",
+                blockchain_instance=stm,
+            )
+            print(
+                f"[COMMENT] Replying via {node_url} (permlink={permlink}) "
+                f"on @{target['author']}/{target['permlink']}..."
+            )
+            parent_comment.reply(
                 body=comment_body,
+                title="",
                 author=MY_ACCOUNT,
                 permlink=permlink,
-                parent_author=target["author"],
-                parent_permlink=target["permlink"],
             )
-            return permlink
+            return stm, permlink
         except Exception as err:
-            last_err = err
-            err_str = str(err)
-            print(f"[COMMENT] Attempt {idx} failed for permlink '{permlink}': {err_str}")
-            # If it's a permlink size/validation error, try next compact permlink on the same post
-            if "permlink" in err_str.lower() or "assert exception" in err_str.lower():
-                continue
-            break
+            print(f"[COMMENT] Node {node_url} failed: {err}")
 
-    raise RuntimeError(f"Failed to post reply after {idx} attempt(s): {last_err}")
+    return None, None
 
 
-def find_newcomer_post(blockchain_instance):
+def find_newcomer_posts(blockchain_instance):
     print(
         f"[SCAN] Scanning latest {SCAN_POST_LIMIT} blockchain posts "
         f"(post age < {MAX_POST_AGE_MINUTES}m, account age <= {MAX_ACCOUNT_AGE_DAYS}d, "
@@ -206,6 +205,7 @@ def find_newcomer_post(blockchain_instance):
     )
     recently_commented = get_recently_commented_authors(blockchain_instance)
     checked_authors = set()
+    candidates = []
     scanned_count = 0
 
     try:
@@ -255,22 +255,22 @@ def find_newcomer_post(blockchain_instance):
                 continue
 
             print(
-                f"[SCAN] Selected newcomer @{author}/{permlink} "
+                f"[SCAN] Candidate newcomer @{author}/{permlink} "
                 f"(post_age={post_age_mins:.1f}m, acc_age={age_days:.1f}d, balance={steem_balance:.3f} STEEM)"
             )
-            return {
+            candidates.append({
                 "author": author,
                 "permlink": permlink,
                 "steem_balance": steem_balance,
                 "age_days": age_days,
                 "post_age_mins": post_age_mins,
-            }
+            })
 
-        print(f"[SCAN] Checked {scanned_count} posts; no eligible newcomer found.")
+        print(f"[SCAN] Checked {scanned_count} posts; found {len(candidates)} candidate(s).")
     except Exception as err:
         print(f"[SCAN] Error during blockchain scan: {err}")
 
-    return None
+    return candidates
 
 # =========================================================================
 # 4. COMMENT BUILDER (LIGHTWEIGHT, CROSS-PLATFORM BUTTON & FOOTER)
@@ -339,22 +339,37 @@ try:
         print(f"[HALT] Safety Halt: RC ({current_rc:.2f}%) below {MIN_RC_THRESHOLD}%.")
         exit(0)
 
-    target = find_newcomer_post(stm)
-    if not target:
+    candidates = find_newcomer_posts(stm)
+    if not candidates:
         print("[HALT] No eligible newcomer post found this run. Exiting cleanly.")
         exit(0)
 
-    comment_body = build_comment_body(target)
-    used_permlink = post_reply_safely(stm, target, comment_body)
-    print(f"[COMMENT] Successfully commented ({used_permlink}) on @{target['author']}/{target['permlink']}!")
+    posted = False
+    for target in candidates:
+        comment_body = build_comment_body(target)
+        active_stm, used_permlink = try_reply_on_post(target, comment_body, MY_PRIVATE_POSTING_KEY)
+        if not used_permlink:
+            print(f"[WARN] Could not comment on @{target['author']}/{target['permlink']}; trying next candidate...")
+            continue
 
-    try:
-        print(f"[VOTE] Upvoting @{target['author']}/{target['permlink']} with {UPVOTE_WEIGHT:.1f}% weight...")
-        target_post = Comment(f"@{target['author']}/{target['permlink']}", blockchain_instance=stm)
-        target_post.upvote(weight=UPVOTE_WEIGHT, voter=MY_ACCOUNT)
-        print(f"[VOTE] Successfully upvoted @{target['author']}/{target['permlink']} ({UPVOTE_WEIGHT:.1f}%)!")
-    except Exception as vote_err:
-        print(f"[VOTE] Warning: Upvote failed on @{target['author']}/{target['permlink']}: {vote_err}")
+        print(f"[COMMENT] Successfully commented ({used_permlink}) on @{target['author']}/{target['permlink']}!")
+        posted = True
+
+        try:
+            print(f"[VOTE] Upvoting @{target['author']}/{target['permlink']} with {UPVOTE_WEIGHT:.1f}% weight...")
+            target_post = Comment(
+                f"@{target['author']}/{target['permlink']}",
+                blockchain_instance=active_stm or stm,
+            )
+            target_post.upvote(weight=UPVOTE_WEIGHT, voter=MY_ACCOUNT)
+            print(f"[VOTE] Successfully upvoted @{target['author']}/{target['permlink']} ({UPVOTE_WEIGHT:.1f}%)!")
+        except Exception as vote_err:
+            print(f"[VOTE] Warning: Upvote failed on @{target['author']}/{target['permlink']}: {vote_err}")
+        break
+
+    if not posted:
+        print("[HALT] Could not post on any candidate in this run. Exiting cleanly.")
+        exit(0)
 
 except Exception as e:
     print(f"[CRITICAL] CRITICAL ERROR: {e}")
