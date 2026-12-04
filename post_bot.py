@@ -20,14 +20,14 @@ time.sleep(random_delay_seconds)
 # 1. CONFIGURATION
 # =========================================================================
 MY_ACCOUNT = "blog.god"
-MIN_RC_THRESHOLD = 83.0
+MIN_RC_THRESHOLD = 70.0
 UPVOTE_WEIGHT = 6.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 REWARD_PAGE_URL = "https://sreemit.pages.dev/"
 
 # Newcomer, post age & STEEM balance filters
-MAX_POST_AGE_MINUTES = 60
-MAX_ACCOUNT_AGE_DAYS = 63
+MAX_POST_AGE_MINUTES = 10
+MAX_ACCOUNT_AGE_DAYS = 30
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 150
 ZERO_BAL_MIN_REWARD = 27.2
@@ -300,7 +300,7 @@ def build_comment_body(target):
         f'<center>\n'
         f'  <table>\n'
         f'    <tr>\n'
-        f'      <th><a href="{REWARD_PAGE_URL}">&#127873; Claim {reward_str} STEEM Reward &rarr;</a></th>\n'
+        f'      <th><a href="{REWARD_PAGE_URL}">&#127873; Claim {reward_str} STEEM Reward</a></th>\n'
         f'    </tr>\n'
         f'  </table>\n'
         f'</center>'
@@ -309,7 +309,7 @@ def build_comment_body(target):
     footer_block = (
         f'<hr />\n'
         f'<div class="pull-left">\n'
-        f'  <sub>Curated by @{MY_ACCOUNT} &bull; &copy; EGM {current_year}</sub>\n'
+        f'  <sub>Curated by @{MY_ACCOUNT} ©EGM {current_year}</sub>\n'
         f'</div>\n'
         f'<div class="pull-right">\n'
         f'  <img src="{FOOTER_IMAGE_URL}" width="110" alt="EGM" />\n'
