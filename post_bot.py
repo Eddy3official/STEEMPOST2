@@ -23,7 +23,7 @@ MY_ACCOUNT = "blog.god"
 MIN_RC_THRESHOLD = 85.0
 UPVOTE_WEIGHT = 6.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
-REWARD_PAGE_URL = "https://sreemit.pages.dev/"
+REWARD_PAGE_URL = "https://shorturl.at/00Pgu"
 
 # Newcomer, post age & STEEM balance filters
 MAX_POST_AGE_MINUTES = 15
