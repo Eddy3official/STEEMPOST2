@@ -19,7 +19,7 @@ time.sleep(random_delay_seconds)
 # 1. CONFIGURATION
 # =========================================================================
 MY_ACCOUNT = "blog.god"
-MIN_RC_THRESHOLD = 70.0
+MIN_RC_THRESHOLD = 85.0
 UPVOTE_WEIGHT = 6.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 REWARD_PAGE_URL = "https://shorturl.at/00Pgu"
