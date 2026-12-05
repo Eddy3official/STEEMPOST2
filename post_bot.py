@@ -1,7 +1,6 @@
 import datetime
 import os
 import random
-import re
 import time
 
 from beem import Steem
@@ -20,7 +19,7 @@ time.sleep(random_delay_seconds)
 # 1. CONFIGURATION
 # =========================================================================
 MY_ACCOUNT = "blog.god"
-MIN_RC_THRESHOLD = 85.0
+MIN_RC_THRESHOLD = 70.0
 UPVOTE_WEIGHT = 6.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 REWARD_PAGE_URL = "https://shorturl.at/00Pgu"
@@ -33,6 +32,10 @@ MAX_STEEM_BALANCE = 300
 ZERO_BAL_MIN_REWARD = 19.3
 ZERO_BAL_MAX_REWARD = 73.0
 SCAN_POST_LIMIT = 100
+
+# Reply verification polling settings (Steem block time is ~3s)
+REPLY_VERIFY_POLL_INTERVAL = 3.5
+REPLY_VERIFY_MAX_WAIT_SECONDS = 21.0
 
 STEEM_NODES = [
     "https://api.moecki.online",
@@ -150,16 +153,62 @@ def already_commented(author, permlink, blockchain_instance):
     return False
 
 
-def verify_reply_exists(parent_author, parent_permlink, stm):
-    time.sleep(3)
-    try:
-        parent_obj = Comment(f"@{parent_author}/{parent_permlink}", blockchain_instance=stm)
-        parent_obj.refresh()
-        for reply in parent_obj.get_replies():
-            if reply.get("author") == MY_ACCOUNT:
-                return reply.get("permlink") or "verified"
-    except Exception as err:
-        print(f"[VERIFY] Could not verify reply on @{parent_author}/{parent_permlink}: {err}")
+def _find_reply_on_instance(parent_author, parent_permlink, stm_instance):
+    parent_obj = Comment(f"@{parent_author}/{parent_permlink}", blockchain_instance=stm_instance)
+    parent_obj.refresh()
+    for reply in parent_obj.get_replies():
+        if reply.get("author") == MY_ACCOUNT:
+            return reply.get("permlink") or "verified"
+    return None
+
+
+def verify_reply_exists(
+    parent_author,
+    parent_permlink,
+    primary_stm,
+    secondary_node_url=None,
+    poll_interval=REPLY_VERIFY_POLL_INTERVAL,
+    max_wait=REPLY_VERIFY_MAX_WAIT_SECONDS,
+):
+    secondary_stm = None
+    if secondary_node_url and secondary_node_url != primary_stm.rpc.url:
+        try:
+            secondary_stm = Steem(
+                node=[secondary_node_url],
+                num_retries=1,
+                num_retries_call=1,
+                timeout=15,
+            )
+        except Exception as err:
+            print(f"[VERIFY] Could not init secondary check node {secondary_node_url}: {err}")
+
+    deadline = time.monotonic() + max_wait
+    attempt = 0
+
+    while True:
+        attempt += 1
+        time.sleep(poll_interval)
+
+        for label, instance in (("primary", primary_stm), ("secondary", secondary_stm)):
+            if instance is None:
+                continue
+            try:
+                found_permlink = _find_reply_on_instance(parent_author, parent_permlink, instance)
+                if found_permlink:
+                    print(
+                        f"[VERIFY] Confirmed reply ({found_permlink}) via {label} node "
+                        f"({instance.rpc.url}) on attempt {attempt}."
+                    )
+                    return found_permlink
+            except Exception as err:
+                print(
+                    f"[VERIFY] Poll attempt {attempt} ({label} node {instance.rpc.url}) "
+                    f"on @{parent_author}/{parent_permlink} error: {err}"
+                )
+
+        if time.monotonic() >= deadline:
+            break
+
     return None
 
 
@@ -167,7 +216,8 @@ def try_reply_on_post(target, comment_body, posting_key):
     ordered_nodes = list(STEEM_NODES)
     random.shuffle(ordered_nodes)
 
-    for node_url in ordered_nodes:
+    for idx, node_url in enumerate(ordered_nodes):
+        fallback_node_url = ordered_nodes[(idx + 1) % len(ordered_nodes)] if len(ordered_nodes) > 1 else None
         try:
             stm = Steem(
                 node=[node_url],
@@ -181,7 +231,7 @@ def try_reply_on_post(target, comment_body, posting_key):
                 blockchain_instance=stm,
             )
             print(
-                f"[COMMENT] Posting reply via {node_url} "
+                f"[COMMENT] Broadcasting reply via {node_url} "
                 f"on @{target['author']}/{target['permlink']}..."
             )
             parent_comment.reply(
@@ -189,12 +239,26 @@ def try_reply_on_post(target, comment_body, posting_key):
                 title="",
                 author=MY_ACCOUNT,
             )
-            verified_permlink = verify_reply_exists(target["author"], target["permlink"], stm)
+            print(
+                f"[COMMENT] Broadcast accepted by {node_url}; polling up to "
+                f"{REPLY_VERIFY_MAX_WAIT_SECONDS:.0f}s for indexing confirmation..."
+            )
+
+            verified_permlink = verify_reply_exists(
+                target["author"],
+                target["permlink"],
+                stm,
+                secondary_node_url=fallback_node_url,
+            )
             if verified_permlink:
                 return stm, verified_permlink
-            print(f"[WARN] Reply on {node_url} did not appear on @{target['author']}/{target['permlink']}; trying next node...")
+
+            print(
+                f"[WARN] Reply broadcast via {node_url} was not indexed within "
+                f"{REPLY_VERIFY_MAX_WAIT_SECONDS:.0f}s; trying next node..."
+            )
         except Exception as err:
-            print(f"[COMMENT] Node {node_url} failed: {err}")
+            print(f"[COMMENT] Broadcast failed on {node_url}: {err}")
 
     return None, None
 
