@@ -25,10 +25,10 @@ FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBy
 REWARD_PAGE_URL = "https://shorturl.at/00Pgu"
 
 # Newcomer, post age & STEEM balance filters
-MAX_POST_AGE_MINUTES = 15
-MAX_ACCOUNT_AGE_DAYS = 30
+MAX_POST_AGE_MINUTES = 43
+MAX_ACCOUNT_AGE_DAYS = 60
 MIN_STEEM_BALANCE = 0.0
-MAX_STEEM_BALANCE = 300
+MAX_STEEM_BALANCE = 600
 ZERO_BAL_MIN_REWARD = 19.3
 ZERO_BAL_MAX_REWARD = 73.0
 SCAN_POST_LIMIT = 100
@@ -45,36 +45,154 @@ STEEM_NODES = [
 ]
 
 # =========================================================================
-# 2. PRESET COMMENT LIBRARIES (SHORT & VARIED)
+# 2. PRESET COMMENT LIBRARIES (NATURAL, VARIED & SCENARIO-ADAPTABLE)
 # =========================================================================
 DOUBLED_COMMENT_TEMPLATES = [
-    "Welcome to Steem, @{author}! With **{steem_balance:.3f} STEEM** in your wallet, you've unlocked a **{reward_str} STEEM** newcomer reward (2x your balance). Claim it below!",
-    "Great post, @{author}! Our newcomer curation spotted **{steem_balance:.3f} STEEM** on your account, so we're doubling it to **{reward_str} STEEM**. Tap below to claim.",
-    "Hey @{author}, welcome aboard! You currently hold **{steem_balance:.3f} STEEM**—that qualifies you for a **{reward_str} STEEM** reward (double your balance). Claim yours below.",
-    "Nice work, @{author}! As a new Steemian holding **{steem_balance:.3f} STEEM**, you can claim a **{reward_str} STEEM** curation bonus (2x) right now.",
-    "Shout-out to @{author} for sharing this! Your **{steem_balance:.3f} STEEM** balance earns you a doubled newcomer reward of **{reward_str} STEEM**. Claim it below!",
-    "Welcome to the blockchain, @{author}! We're matching your **{steem_balance:.3f} STEEM** at 2x—head over to claim your **{reward_str} STEEM** reward.",
-    "Keep posting, @{author}! With **{steem_balance:.3f} STEEM** in your account, you're eligible to claim **{reward_str} STEEM** (double your balance) through our newcomer program.",
-    "Awesome contribution, @{author}! Since you hold **{steem_balance:.3f} STEEM**, a doubled **{reward_str} STEEM** newcomer reward is waiting for you below.",
-    "Glad to see you active on Steem, @{author}! Your **{steem_balance:.3f} STEEM** balance unlocks a **{reward_str} STEEM** reward (2x). Use the button below to claim.",
-    "Props on the post, @{author}! Newcomers with **{steem_balance:.3f} STEEM** receive double—claim your **{reward_str} STEEM** curation reward below.",
-    "Hello @{author}! Our curation tracker noticed your **{steem_balance:.3f} STEEM** balance and lined up a 2x reward of **{reward_str} STEEM** for you to claim.",
-    "Big welcome, @{author}! You've got **{steem_balance:.3f} STEEM** in your wallet, and we're doubling that to **{reward_str} STEEM**. Claim your reward below!",
-    "Thanks for contributing to Steem, @{author}! Your **{steem_balance:.3f} STEEM** qualifies you for a **{reward_str} STEEM** newcomer payout (2x).",
-    "Way to start strong, @{author}! Holding **{steem_balance:.3f} STEEM** puts you in line for **{reward_str} STEEM** (double your balance). Claim below.",
+    # Casual & welcoming
+    "Hey @{author}, good to see you on Steem! Since you have **{steem_balance:.3f} STEEM** in your wallet, we're doubling it to **{reward_str} STEEM** for you. You can grab it below.",
+    "Welcome to Steem, @{author}. Looks like you're holding **{steem_balance:.3f} STEEM**—we're matching that 2x so you can claim **{reward_str} STEEM** right below.",
+    "Glad you joined, @{author}! With **{steem_balance:.3f} STEEM** in your account, there's a **{reward_str} STEEM** newcomer reward (2x) waiting for you below.",
+    "Hope you're settling into Steem okay, @{author}. Your **{steem_balance:.3f} STEEM** balance qualifies you for a 2x match of **{reward_str} STEEM**—feel free to claim it below.",
+    "Nice to have you around, @{author}! We're doubling your current **{steem_balance:.3f} STEEM** to **{reward_str} STEEM** as a welcome boost. Claim link is below.",
+    "Hey there @{author}, welcome! You've got **{steem_balance:.3f} STEEM** sitting in your wallet, which means you can pick up **{reward_str} STEEM** (2x) below.",
+    "Good to have you here on the chain, @{author}. Your **{steem_balance:.3f} STEEM** earns a doubled newcomer reward of **{reward_str} STEEM**—just claim it below whenever you're ready.",
+    "Welcome aboard, @{author}. Since your wallet holds **{steem_balance:.3f} STEEM**, we've set aside **{reward_str} STEEM** (double your balance) for you below.",
+    "Thanks for stopping by and sharing on Steem, @{author}! Your **{steem_balance:.3f} STEEM** balance gets doubled to **{reward_str} STEEM** here—claim yours below.",
+    "Hey @{author}, just dropping by to say welcome. Holding **{steem_balance:.3f} STEEM** lines you up for **{reward_str} STEEM** (2x). You can collect it below.",
+
+    # Short & direct
+    "@{author}, you've got **{steem_balance:.3f} STEEM** in your wallet, so you can claim a 2x newcomer reward of **{reward_str} STEEM** below.",
+    "Quick heads-up, @{author}: your **{steem_balance:.3f} STEEM** balance is eligible to be doubled to **{reward_str} STEEM**. Claim it below.",
+    "Welcome to Steem, @{author}. We're matching your **{steem_balance:.3f} STEEM** at 2x—your **{reward_str} STEEM** is ready below.",
+    "@{author}, since you're holding **{steem_balance:.3f} STEEM**, there's **{reward_str} STEEM** (2x) available for you to claim right below.",
+    "Doubling your **{steem_balance:.3f} STEEM** to **{reward_str} STEEM** as a newcomer bonus, @{author}. Grab it below!",
+    "Just a quick note, @{author}—your **{steem_balance:.3f} STEEM** qualifies for a **{reward_str} STEEM** (2x) newcomer payout below.",
+    "@{author}, your account's **{steem_balance:.3f} STEEM** balance unlocks a 2x match of **{reward_str} STEEM**. Claim link is right underneath.",
+    "Newcomer bonus for @{author}: your **{steem_balance:.3f} STEEM** is getting doubled to **{reward_str} STEEM**. Claim below.",
+    "Passing along a 2x newcomer reward to @{author}—**{steem_balance:.3f} STEEM** doubled comes out to **{reward_str} STEEM**. Collect it below.",
+    "@{author}, you can claim **{reward_str} STEEM** below (2x your current **{steem_balance:.3f} STEEM** balance). Welcome to Steem!",
+
+    # Friendly & encouraging
+    "Appreciate you sharing this, @{author}. With **{steem_balance:.3f} STEEM** in your wallet, we're doubling it to **{reward_str} STEEM** to help you get rolling—claim below.",
+    "Always great to see new faces posting here, @{author}. Your **{steem_balance:.3f} STEEM** balance gets you a **{reward_str} STEEM** (2x) newcomer boost right below.",
+    "Thanks for putting this out there, @{author}! Since you hold **{steem_balance:.3f} STEEM**, you can claim **{reward_str} STEEM** (double your balance) below.",
+    "Keep doing your thing on Steem, @{author}. Holding **{steem_balance:.3f} STEEM** means you've got **{reward_str} STEEM** (2x) waiting to be claimed below.",
+    "Glad you're here, @{author}! To help kickstart your time on Steem, we're doubling your **{steem_balance:.3f} STEEM** to **{reward_str} STEEM**. Tap below to claim.",
+    "Good seeing you active, @{author}. Your **{steem_balance:.3f} STEEM** wallet balance earns a 2x newcomer reward of **{reward_str} STEEM**—pick it up below.",
+    "Thanks for contributing to the community, @{author}. We're matching your **{steem_balance:.3f} STEEM** at 2x so you can claim **{reward_str} STEEM** below.",
+    "Happy to see you jumping into Steem, @{author}! With **{steem_balance:.3f} STEEM** on hand, you can grab **{reward_str} STEEM** (2x) right below.",
+    "Nice to see you sharing on here, @{author}. Your **{steem_balance:.3f} STEEM** qualifies you for **{reward_str} STEEM** (double your balance) below.",
+    "Keep at it, @{author}! Having **{steem_balance:.3f} STEEM** in your wallet puts **{reward_str} STEEM** (2x) up for grabs for you below.",
+
+    # Conversational / community vibe
+    "Hey @{author}, saw you're still fairly new around here. Since you've got **{steem_balance:.3f} STEEM**, we're doubling it to **{reward_str} STEEM**—claim link is below.",
+    "Welcome to the community, @{author}! Not sure if you knew, but your **{steem_balance:.3f} STEEM** qualifies for a 2x newcomer reward of **{reward_str} STEEM** below.",
+    "Just passing through and wanted to welcome you, @{author}. Your **{steem_balance:.3f} STEEM** balance is being matched 2x to **{reward_str} STEEM** below.",
+    "Hey @{author}, hope your first stretch on Steem is going well! You've got **{steem_balance:.3f} STEEM**, so there's a **{reward_str} STEEM** (2x) reward below for you.",
+    "Welcome, @{author}! As a little boost for new accounts, we're doubling your **{steem_balance:.3f} STEEM** to **{reward_str} STEEM**. You can claim it below.",
+    "Good to run into your post, @{author}. Holding **{steem_balance:.3f} STEEM** means we can double that to **{reward_str} STEEM** for you—just check below.",
+    "Hey @{author}, welcome to Steem! Your wallet shows **{steem_balance:.3f} STEEM**, which gets you a **{reward_str} STEEM** (2x) newcomer reward right below.",
+    "Glad to have another voice on Steem, @{author}. Since you hold **{steem_balance:.3f} STEEM**, you can claim **{reward_str} STEEM** (2x) below.",
+    "Just a friendly welcome note, @{author}—your **{steem_balance:.3f} STEEM** balance is eligible for a 2x match (**{reward_str} STEEM**). Claim it below.",
+    "Hey @{author}, thanks for sharing! We're giving newcomers a 2x match on their balance, so your **{steem_balance:.3f} STEEM** unlocks **{reward_str} STEEM** below.",
+
+    # Varied @author placement (mid-sentence or end)
+    "With **{steem_balance:.3f} STEEM** in your wallet, you're all set to claim **{reward_str} STEEM** (2x your balance) below—welcome to Steem, @{author}!",
+    "Looks like your account has **{steem_balance:.3f} STEEM**, @{author}, which means we're doubling it to **{reward_str} STEEM** for you. Claim below!",
+    "There's a **{reward_str} STEEM** newcomer reward waiting below for you, @{author} (2x your current **{steem_balance:.3f} STEEM** balance).",
+    "Since you're holding **{steem_balance:.3f} STEEM**, @{author}, you can claim double that—**{reward_str} STEEM**—right below.",
+    "We're doubling your **{steem_balance:.3f} STEEM** to **{reward_str} STEEM** as a welcome to Steem, @{author}. Feel free to grab it below.",
+    "Your current **{steem_balance:.3f} STEEM** balance qualifies for a 2x newcomer boost of **{reward_str} STEEM** below, @{author}.",
+    "If you haven't claimed your newcomer boost yet, @{author}, your **{steem_balance:.3f} STEEM** doubles to **{reward_str} STEEM** right below.",
+    "You can pick up **{reward_str} STEEM** below, @{author}—that's 2x your **{steem_balance:.3f} STEEM** balance as a welcome bonus.",
+    "As a new Steem user holding **{steem_balance:.3f} STEEM**, @{author}, you've got **{reward_str} STEEM** (2x) ready to claim below.",
+    "Doubling your **{steem_balance:.3f} STEEM** wallet balance gives you **{reward_str} STEEM** to claim below, @{author}. Welcome aboard!",
+
+    # Relaxed & low-key
+    "Hey @{author}, you've got **{steem_balance:.3f} STEEM** on your account, so you're eligible for **{reward_str} STEEM** (2x) below whenever you want to grab it.",
+    "Welcome to Steem, @{author}. Your **{steem_balance:.3f} STEEM** gets matched at 2x here, so there's **{reward_str} STEEM** waiting for you below.",
+    "Just dropping a newcomer reward your way, @{author}. Your **{steem_balance:.3f} STEEM** doubles to **{reward_str} STEEM**—claim it below.",
+    "Nice to see you on Steem, @{author}. With **{steem_balance:.3f} STEEM** in your wallet, you can collect **{reward_str} STEEM** (2x) right below.",
+    "Hey @{author}, your **{steem_balance:.3f} STEEM** balance earns a 2x match of **{reward_str} STEEM** through our newcomer program. Claim link below.",
+    "Welcome! Since you have **{steem_balance:.3f} STEEM**, @{author}, you can claim **{reward_str} STEEM** (double your balance) right underneath this.",
+    "Good having you on the platform, @{author}. We're matching your **{steem_balance:.3f} STEEM** at 2x—pick up your **{reward_str} STEEM** below.",
+    "Hey @{author}, a little newcomer perk for you: your **{steem_balance:.3f} STEEM** doubles to **{reward_str} STEEM** below.",
+    "Thanks for being part of Steem, @{author}. Your **{steem_balance:.3f} STEEM** balance unlocks **{reward_str} STEEM** (2x)—just hit claim below.",
+    "Stopping by to welcome you, @{author}. With **{steem_balance:.3f} STEEM** in your wallet, you can grab **{reward_str} STEEM** (2x) below.",
+
+    # Warm & helpful
+    "Welcome to Steem, @{author}! To help you get started, we're doubling your **{steem_balance:.3f} STEEM** to **{reward_str} STEEM**. You can claim it right below.",
+    "Glad you decided to join Steem, @{author}. Your **{steem_balance:.3f} STEEM** balance qualifies for a **{reward_str} STEEM** (2x) reward—claim yours below.",
+    "Hey @{author}, hope you enjoy your time on Steem! Your **{steem_balance:.3f} STEEM** is being doubled to **{reward_str} STEEM**—the claim option is below.",
+    "Nice to meet you on here, @{author}! Since your wallet holds **{steem_balance:.3f} STEEM**, we've lined up **{reward_str} STEEM** (2x) for you below.",
+    "Welcome to the Steem community, @{author}. You can double your **{steem_balance:.3f} STEEM** to **{reward_str} STEEM** right below.",
+    "Thanks for sharing on Steem, @{author}! Holding **{steem_balance:.3f} STEEM** means you can claim **{reward_str} STEEM** (2x) below.",
+    "Hey @{author}, welcome! We're giving your account a 2x match on **{steem_balance:.3f} STEEM**, so **{reward_str} STEEM** is ready for you below.",
+    "Good to see you getting started on Steem, @{author}. Your **{steem_balance:.3f} STEEM** doubles to **{reward_str} STEEM**—feel free to claim below.",
+    "Appreciate you joining us on Steem, @{author}. With **{steem_balance:.3f} STEEM** in your balance, **{reward_str} STEEM** (2x) is yours to claim below.",
+    "Welcome aboard, @{author}! Your **{steem_balance:.3f} STEEM** earns a 2x newcomer reward of **{reward_str} STEEM**—grab it below.",
 ]
 
 ZERO_BALANCE_COMMENT_TEMPLATES = [
-    "Welcome to Steem, @{author}! Your wallet is currently at **0.000 STEEM**, so our newcomer program is awarding you a **{reward_str} STEEM** starter reward. Claim it below!",
-    "Great first steps, @{author}! Since your account holds **0.000 STEEM**, we've selected you for a **{reward_str} STEEM** newcomer bonus. Tap below to claim.",
-    "Hey @{author}, welcome aboard! With **0.000 STEEM** in your balance right now, you've been granted a **{reward_str} STEEM** curation reward to get started.",
-    "Nice post, @{author}! Our newcomer tracker noticed your **0.000 STEEM** balance and lined up a **{reward_str} STEEM** welcome reward for you below.",
-    "Shout-out to @{author} for sharing this! You're starting at **0.000 STEEM**, so we're gifting you a **{reward_str} STEEM** newcomer reward—claim it below!",
-    "Welcome to the blockchain, @{author}! Accounts starting at **0.000 STEEM** qualify for a starter drop—yours is **{reward_str} STEEM**. Claim it below!",
-    "Glad to have you here, @{author}! Even at **0.000 STEEM**, our curation program has a **{reward_str} STEEM** newcomer reward waiting for you.",
-    "Awesome contribution, @{author}! Since your wallet currently shows **0.000 STEEM**, you can claim a **{reward_str} STEEM** newcomer boost right now.",
-    "Keep posting, @{author}! Starting with **0.000 STEEM**? We've assigned you a **{reward_str} STEEM** newcomer curation reward—tap below to claim.",
-    "Big welcome, @{author}! Your balance sits at **0.000 STEEM**, so we're kicking things off for you with a **{reward_str} STEEM** reward. Claim yours below!",
+    # Casual & welcoming
+    "Hey @{author}, welcome to Steem! Looks like your wallet is at **0.000 STEEM** right now, so we're starting you off with **{reward_str} STEEM** below.",
+    "Welcome aboard, @{author}. Since you're starting from **0.000 STEEM**, there's a **{reward_str} STEEM** starter reward waiting for you below.",
+    "Glad you joined Steem, @{author}! Your balance is currently **0.000 STEEM**, so we've set aside **{reward_str} STEEM** to get you going—claim it below.",
+    "Hope you're enjoying Steem so far, @{author}. Since your wallet is at **0.000 STEEM**, you can pick up a **{reward_str} STEEM** starter reward right below.",
+    "Nice to have you here, @{author}! Everyone starts at **0.000 STEEM**, so we're sending **{reward_str} STEEM** your way to kick things off. Claim below.",
+    "Hey there @{author}, welcome! Your account is sitting at **0.000 STEEM**, which qualifies you for a **{reward_str} STEEM** newcomer drop below.",
+    "Good to see you on Steem, @{author}. With **0.000 STEEM** in your wallet, you can grab a **{reward_str} STEEM** starter bonus right below.",
+    "Welcome to the community, @{author}! Since you're at **0.000 STEEM**, we've lined up **{reward_str} STEEM** for you below to help get you started.",
+    "Thanks for sharing on Steem, @{author}. Your wallet shows **0.000 STEEM**, so feel free to claim a **{reward_str} STEEM** starter reward below.",
+    "Hey @{author}, just dropping by to say welcome! You're starting at **0.000 STEEM**, so there's **{reward_str} STEEM** ready for you to claim below.",
+
+    # Short & direct
+    "@{author}, since your wallet is at **0.000 STEEM**, you can claim a **{reward_str} STEEM** starter reward below. Welcome to Steem!",
+    "Quick heads-up, @{author}: accounts at **0.000 STEEM** can claim a **{reward_str} STEEM** newcomer bonus—yours is ready below.",
+    "Welcome to Steem, @{author}. You're starting at **0.000 STEEM**, so grab your **{reward_str} STEEM** starter reward below.",
+    "@{author}, your balance is **0.000 STEEM** right now, which means **{reward_str} STEEM** is waiting for you to claim below.",
+    "Starter reward for @{author}: since you're at **0.000 STEEM**, you can pick up **{reward_str} STEEM** right below.",
+    "Just a quick note, @{author}—you can claim **{reward_str} STEEM** below to get off **0.000 STEEM**.",
+    "@{author}, there's a **{reward_str} STEEM** newcomer starter drop waiting below since your wallet is at **0.000 STEEM**.",
+    "Newcomer bonus for @{author}: starting at **0.000 STEEM** qualifies you for **{reward_str} STEEM** below.",
+    "Passing along a **{reward_str} STEEM** starter reward to @{author} (since you're at **0.000 STEEM**). Claim it below.",
+    "@{author}, you can claim **{reward_str} STEEM** below to get your wallet started from **0.000 STEEM**. Welcome!",
+
+    # Friendly & encouraging
+    "Appreciate you sharing this, @{author}. Since you're starting out at **0.000 STEEM**, we're giving you **{reward_str} STEEM** to get rolling—claim below.",
+    "Always great to see new people posting here, @{author}. Your wallet's at **0.000 STEEM**, so grab a **{reward_str} STEEM** starter boost below.",
+    "Thanks for putting this out there, @{author}! You're at **0.000 STEEM** right now, so we've got **{reward_str} STEEM** for you below.",
+    "Keep doing your thing on Steem, @{author}. Starting from **0.000 STEEM**? Claim your **{reward_str} STEEM** newcomer reward below.",
+    "Glad you're here, @{author}! To help you get off **0.000 STEEM**, there's a **{reward_str} STEEM** starter reward waiting below.",
+    "Good seeing you active, @{author}. Since your account holds **0.000 STEEM**, you can collect **{reward_str} STEEM** right below.",
+    "Thanks for contributing, @{author}. We're helping newcomers at **0.000 STEEM** get started—your **{reward_str} STEEM** is ready below.",
+    "Happy to see you jumping into Steem, @{author}! With **0.000 STEEM** in your wallet, you can claim **{reward_str} STEEM** below.",
+    "Nice to see you sharing on here, @{author}. Since you're at **0.000 STEEM**, feel free to pick up **{reward_str} STEEM** below.",
+    "Keep at it, @{author}! Even at **0.000 STEEM**, you've got a **{reward_str} STEEM** starter reward waiting for you below.",
+
+    # Conversational / community vibe
+    "Hey @{author}, saw you're just getting started here. Since you're at **0.000 STEEM**, we're gifting you **{reward_str} STEEM**—claim link is below.",
+    "Welcome to Steem, @{author}! Not sure if you knew, but accounts at **0.000 STEEM** can claim a **{reward_str} STEEM** starter reward below.",
+    "Just passing through and wanted to welcome you, @{author}. Since your wallet is at **0.000 STEEM**, there's **{reward_str} STEEM** for you below.",
+    "Hey @{author}, hope your first days on Steem are going well! You're at **0.000 STEEM**, so grab **{reward_str} STEEM** below to start your balance.",
+    "Welcome, @{author}! As a little boost for new accounts at **0.000 STEEM**, we're offering **{reward_str} STEEM** right below.",
+    "Good to run into your post, @{author}. Your balance sits at **0.000 STEEM**, so you can claim **{reward_str} STEEM** below.",
+    "Hey @{author}, welcome to the platform! Your wallet shows **0.000 STEEM**, which gets you a **{reward_str} STEEM** starter reward below.",
+    "Glad to have another voice on Steem, @{author}. Since you're starting with **0.000 STEEM**, **{reward_str} STEEM** is yours to claim below.",
+    "Just a friendly welcome note, @{author}—since you're at **0.000 STEEM**, you can collect a **{reward_str} STEEM** starter bonus below.",
+    "Hey @{author}, thanks for sharing! We're helping new accounts at **0.000 STEEM** get started with **{reward_str} STEEM**—claim below.",
+
+    # Relaxed & varied @author placement
+    "Since your wallet is at **0.000 STEEM** right now, you can claim a **{reward_str} STEEM** starter reward below—welcome to Steem, @{author}!",
+    "Looks like you're starting from **0.000 STEEM**, @{author}, so we've got **{reward_str} STEEM** ready for you to claim below.",
+    "There's a **{reward_str} STEEM** starter reward waiting below for you, @{author}, since your account is currently at **0.000 STEEM**.",
+    "Starting out at **0.000 STEEM**, @{author}? You can pick up **{reward_str} STEEM** right below to get your wallet moving.",
+    "We're kicking off your balance with **{reward_str} STEEM** since you're at **0.000 STEEM**, @{author}. Feel free to claim it below.",
+    "Your account currently sits at **0.000 STEEM**, @{author}, which qualifies you for a **{reward_str} STEEM** newcomer reward below.",
+    "If you haven't grabbed your starter bonus yet, @{author}, you can claim **{reward_str} STEEM** below (even at **0.000 STEEM**).",
+    "You can collect **{reward_str} STEEM** below to get started from **0.000 STEEM**, @{author}. Welcome aboard!",
+    "As a newcomer starting at **0.000 STEEM**, @{author}, you've got **{reward_str} STEEM** ready to claim right below.",
+    "Here's **{reward_str} STEEM** to get you off **0.000 STEEM**, @{author}—just hit claim below whenever you're ready.",
 ]
 
 # =========================================================================
