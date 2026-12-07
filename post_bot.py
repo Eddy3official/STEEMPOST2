@@ -25,8 +25,8 @@ FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBy
 REWARD_PAGE_URL = "https://shorturl.at/00Pgu"
 
 # Newcomer, post age & STEEM balance filters
-MAX_POST_AGE_MINUTES = 60
-MAX_ACCOUNT_AGE_DAYS = 120
+MAX_POST_AGE_MINUTES = 15
+MAX_ACCOUNT_AGE_DAYS = 90
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 6000
 ZERO_BAL_MIN_REWARD = 19.3
