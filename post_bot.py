@@ -19,13 +19,13 @@ time.sleep(random_delay_seconds)
 # 1. CONFIGURATION
 # =========================================================================
 MY_ACCOUNT = "blog.god"
-MIN_RC_THRESHOLD = 80.0
+MIN_RC_THRESHOLD = 30.0
 UPVOTE_WEIGHT = 6.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
 REWARD_PAGE_URL = "https://shorturl.at/00Pgu"
 
 # Newcomer, post age & STEEM balance filters
-MAX_POST_AGE_MINUTES = 15
+MAX_POST_AGE_MINUTES = 9
 MAX_ACCOUNT_AGE_DAYS = 90
 MIN_STEEM_BALANCE = 0.0
 MAX_STEEM_BALANCE = 6000
