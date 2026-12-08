@@ -18,10 +18,10 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 # 1. CONFIGURATION
 # =========================================================================
-MY_ACCOUNT = "blog.god"
-MIN_RC_THRESHOLD = 30.0
+MY_ACCOUNT = "steemilt"
+MIN_RC_THRESHOLD = 80.0
 UPVOTE_WEIGHT = 6.0
-FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmeJV5dmDXBLXQHGxdfsDggpQNgBymH7wuuQSZ4pmyACVi/1000029381.png"
+FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmQLhkH3c4SFMLQ5ekSE6MA6BwuHyg7qJcoFRQkMHuuKH9/1000004864.png"
 REWARD_PAGE_URL = "https://shorturl.at/00Pgu"
 
 # Newcomer, post age & STEEM balance filters
@@ -491,7 +491,7 @@ def build_comment_body(target):
     footer_block = (
         f'<hr />\n'
         f'<div class="pull-left">\n'
-        f'  <sub>Curated by @{MY_ACCOUNT} ©EGM {current_year}</sub>\n'
+        f'  <sub>Curated by @{MY_ACCOUNT} ©Steemit™ {current_year}</sub>\n'
         f'</div>\n'
         f'<div class="pull-right">\n'
         f'  <img src="{FOOTER_IMAGE_URL}" width="110" alt="EGM" />\n'
