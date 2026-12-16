@@ -18,7 +18,7 @@ time.sleep(random_delay_seconds)
 # =========================================================================
 # 1. CONFIGURATION
 # =========================================================================
-MY_ACCOUNT = "steemilt"
+MY_ACCOUNT = "blog.god"
 MIN_RC_THRESHOLD = 80.0
 UPVOTE_WEIGHT = 3.0
 FOOTER_IMAGE_URL = "https://cdn.steemitimages.com/DQmQLhkH3c4SFMLQ5ekSE6MA6BwuHyg7qJcoFRQkMHuuKH9/1000004864.png"
