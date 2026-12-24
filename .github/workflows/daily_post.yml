@@ -1,37 +1,56 @@
-name: Steem Newcomer Commenting Bot
+name: Steem Multi-Account Upvote Bot
 
 on:
   schedule:
-    # Runs daily at 06:00 UTC (09:00 EAT) — adjust if you want it to run more often
-    - cron: '0 6 * * *'
+    # Runs every 5 minutes
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
-concurrency:
-  group: steem-newcomer-commenting
-  cancel-in-progress: false
-
 jobs:
-  comment-newcomer:
+  upvote:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
 
     steps:
       - name: Checkout Repository Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python Environment
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.10'
-          cache: 'pip'
+
+      - name: Cache pip Dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-3.10-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-3.10-
 
       - name: Install Project Dependencies
         run: |
-          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Newcomer Commenting Bot
+      - name: Run Multi-Account Upvote Bot
         env:
-          STEEM_POSTING_KEY: ${{ secrets.STEEM_POSTING_KEY }}
-          PYTHONUNBUFFERED: '1'
+          CRYPTOZA_KEY: ${{ secrets.CRYPTOZA_KEY }}
+          FODOM_KEY: ${{ secrets.FODOM_KEY }}
+          HIMA159_KEY: ${{ secrets.HIMA159_KEY }}
+          JEHAN11_KEY: ${{ secrets.JEHAN11_KEY }}
+          KELVINTONGE_KEY: ${{ secrets.KELVINTONGE_KEY }}
+          LIFEWITH_JESS_KEY: ${{ secrets.LIFEWITH_JESS_KEY }}
+          MOLLY16_KEY: ${{ secrets.MOLLY16_KEY }}
+          KAVII_KEY: ${{ secrets.KAVII_KEY }}
+          STEEMILT_KEY: ${{ secrets.STEEMILT_KEY }}
+          STEEMTAX_KEY: ${{ secrets.STEEMTAX_KEY }}
+          SURYA_MANI_KEY: ${{ secrets.SURYA_MANI_KEY }}
+          THESTORYBOOK_KEY: ${{ secrets.THESTORYBOOK_KEY }}
+          VLA_DIMIR_KEY: ${{ secrets.VLA_DIMIR_KEY }}
+          ZIKRAY_KEY: ${{ secrets.ZIKRAY_KEY }}
+          AANYA_DIVYA_KEY: ${{ secrets.AANYA_DIVYA_KEY }}
+          BLOG_GOD_KEY: ${{ secrets.BLOG_GOD_KEY }}
+          COOKFOOD_KEY: ${{ secrets.COOKFOOD_KEY }}
+          FREEMANJ_KEY: ${{ secrets.FREEMANJ_KEY }}
+          GIKUNJU_KEY: ${{ secrets.GIKUNJU_KEY }}
         run: python post_bot.py
