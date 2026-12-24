@@ -1,5 +1,6 @@
 import os
 import random
+import time
 from beem import Steem
 from beem.account import Account
 from beem.comment import Comment
@@ -9,6 +10,7 @@ from beem.comment import Comment
 # =========================================================================
 TARGET_AUTHORS = ["thestorybook", "cookfood"]
 VOTE_WEIGHT = 100
+VOTE_DELAY_SECONDS = 1.0  # Small pause between broadcasts to ease node load
 
 VOTER_ACCOUNTS = [
     "cryptoza",
@@ -49,7 +51,6 @@ def to_secret_name(username: str) -> str:
 
 def get_latest_authored_post(account: Account, author_name: str):
     """Fetch from the top of the author's blog and return the newest original post."""
-    # Checks up to 5 top entries to skip any reblogs/resteems without scanning history
     blog_entries = account.get_blog(limit=5)
     for post in blog_entries:
         if post.get("author") == author_name:
@@ -58,7 +59,6 @@ def get_latest_authored_post(account: Account, author_name: str):
 
 
 def main() -> None:
-    # Load keys for all configured voter accounts
     voter_keys = {}
     for acct in VOTER_ACCOUNTS:
         secret_name = to_secret_name(acct)
@@ -76,9 +76,12 @@ def main() -> None:
         print(f"Connecting to Steem nodes ({len(STEEM_NODES)} endpoints)...")
         stm = Steem(node=STEEM_NODES, keys=list(voter_keys.values()))
 
-        # Shuffle target order so neither @thestorybook nor @cookfood is always favored
         targets_order = TARGET_AUTHORS.copy()
         random.shuffle(targets_order)
+
+        total_votes_cast = 0
+        total_already_voted = 0
+        total_errors = 0
 
         for target_author in targets_order:
             print(f"\nScanning latest post for @{target_author}...")
@@ -93,40 +96,50 @@ def main() -> None:
             identifier = f"@{target_author}/{permlink}"
             print(f"Latest post found: {identifier}")
 
-            # Safely collect voters who already upvoted this post
             comment = Comment(identifier, blockchain_instance=stm)
             active_votes = comment.get("active_votes") or []
-            existing_voters = {v["voter"] for v in active_votes if v.get("percent", 0) > 0}
+            existing_voters = {
+                v["voter"] for v in active_votes if v.get("percent", 0) != 0
+            }
 
-            # Find accounts with keys loaded that have NOT upvoted yet
             pending_voters = [
                 acct for acct in voter_keys.keys() if acct not in existing_voters
             ]
+            already_count = len(voter_keys) - len(pending_voters)
+            total_already_voted += already_count
 
             if not pending_voters:
                 print(
-                    f"All {len(voter_keys)} configured accounts have already upvoted "
-                    f"{identifier}. Moving on..."
+                    f"All {len(voter_keys)} loaded accounts have already voted on "
+                    f"{identifier}. Skipping cleanly."
                 )
                 continue
 
-            # Select one account randomly to cast a single 100% upvote this run
-            chosen_voter = random.choice(pending_voters)
             print(
-                f"Pending voters remaining: {len(pending_voters)}. "
-                f"Selected @{chosen_voter} to upvote {identifier} at {VOTE_WEIGHT}%..."
+                f"Casting {VOTE_WEIGHT}% upvotes on {identifier} for "
+                f"{len(pending_voters)} remaining account(s)..."
             )
 
-            comment.upvote(weight=VOTE_WEIGHT, voter=chosen_voter)
-            print(f"Success: @{chosen_voter} upvoted {identifier} ({VOTE_WEIGHT}%).")
-
-            # Exit immediately after 1 upvote so only one target/account runs per execution
-            return
+            for voter in pending_voters:
+                try:
+                    comment.upvote(weight=VOTE_WEIGHT, voter=voter)
+                    print(f"  [OK] @{voter} upvoted {identifier} ({VOTE_WEIGHT}%).")
+                    total_votes_cast += 1
+                    time.sleep(VOTE_DELAY_SECONDS)
+                except Exception as vote_err:
+                    msg = str(vote_err).lower()
+                    if "already voted" in msg or "identical" in msg:
+                        print(f"  [SKIP] @{voter} already voted on {identifier}.")
+                        total_already_voted += 1
+                    else:
+                        print(f"  [WARN] @{voter} failed on {identifier}: {vote_err}")
+                        total_errors += 1
 
         print(
-            "\nBoth @thestorybook and @cookfood latest posts are already upvoted "
-            "by all configured accounts. Exiting cleanly."
+            f"\nRun complete -> Votes cast: {total_votes_cast}, "
+            f"Already voted/skipped: {total_already_voted}, Vote warnings: {total_errors}."
         )
+        exit(0)
 
     except Exception as e:
         print(f"CRITICAL ERROR: {e}")
